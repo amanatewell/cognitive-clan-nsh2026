@@ -1,0 +1,92 @@
+INFO:     Started server process [32828]
+INFO:     Waiting for application startup.
+2026-04-04 03:22:50 [info     ] database_initialized           path=acm_data.db
+2026-04-04 03:22:50 [info     ] checkpoint_loaded_atomic       sim_time=1775255413.078571
+2026-04-04 03:22:50 [info     ] ACM_startup_complete           n_sats=55 restored=True
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57455 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57458 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57460 - "POST /api/telemetry HTTP/1.1" 200 OK
+2026-04-04 03:22:52 [warning  ] fleet_anomaly_detected         sat=SAT-Charlie-09
+2026-04-04 03:22:53 [info     ] debris_culled                  count=np.int64(725)
+2026-04-04 03:22:53 [info     ] simulate_step_profile          collisions=0 maneuvers=0 step_seconds=60 tick_ms=328 timings={'prop_ms': 323, 'debris_ms': 1, 'uptime_ms': 0, 'total_ms': 324}
+INFO:     127.0.0.1:57462 - "POST /api/simulate/step HTTP/1.1" 200 OK
+2026-04-04 03:22:53 [warning  ] fleet_anomaly_detected         sat=SAT-Delta-06
+2026-04-04 03:22:53 [warning  ] fleet_anomaly_detected         sat=SAT-Echo-03
+2026-04-04 03:22:53 [info     ] simulate_step_profile          collisions=0 maneuvers=0 step_seconds=60 tick_ms=322 timings={'prop_ms': 322, 'debris_ms': 0, 'uptime_ms': 0, 'total_ms': 322}
+INFO:     127.0.0.1:57465 - "POST /api/simulate/step HTTP/1.1" 200 OK
+2026-04-04 03:22:53 [info     ] simulate_step_profile          collisions=0 maneuvers=0 step_seconds=60 tick_ms=340 timings={'prop_ms': 339, 'debris_ms': 0, 'uptime_ms': 0, 'total_ms': 339}
+INFO:     127.0.0.1:57467 - "POST /api/simulate/step HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57469 - "GET /api/visualization/snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57471 - "POST /api/maneuver/schedule HTTP/1.1" 202 Accepted
+INFO:     127.0.0.1:57512 - "GET /frontend/index.html HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57512 - "GET /frontend/chart.min.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57512 - "GET /frontend/three.min.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57521 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57521 - "GET /frontend/three.min.js HTTP/1.1" 206 Partial Content
+INFO:     127.0.0.1:57523 - "GET /frontend/three.min.js HTTP/1.1" 206 Partial Content
+INFO:     127.0.0.1:57523 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57528 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57540 - "GET /api/health HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57555 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57557 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57581 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57629 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57641 - "GET /ws/snapshot HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57671 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57681 - "POST /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57683 - "POST /simulate/step HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57685 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57697 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57699 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57721 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57728 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57736 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57738 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57749 - "POST /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57749 - "POST /simulate/step HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57752 - "POST /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57752 - "POST /api/debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57752 - "POST /simulate/step HTTP/1.1" 404 Not Found
+2026-04-04 03:48:58 [info     ] simulate_step_profile          collisions=0 maneuvers=0 step_seconds=60 tick_ms=28501 timings={'prop_ms': 28403, 'debris_ms': 7, 'uptime_ms': 1, 'total_ms': 28411}
+INFO:     127.0.0.1:57752 - "POST /api/simulate/step HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57754 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57760 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57784 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     connection closed
+INFO:     connection closed
+INFO:     127.0.0.1:57843 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     connection closed
+INFO:     127.0.0.1:57892 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57898 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57915 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57917 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57921 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57924 - "GET /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57927 - "POST /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57927 - "POST /simulate/step HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57932 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     connection closed
+INFO:     127.0.0.1:57936 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:57938 - "POST /debris/ingest HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57938 - "POST /simulate/step HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57938 - "GET /snapshot HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57951 - "POST /api/debris/ingest HTTP/1.1" 404 Not Found
+2026-04-04 04:13:42 [info     ] simulate_step_profile          collisions=0 maneuvers=0 step_seconds=60 tick_ms=26269 timings={'prop_ms': 23740, 'debris_ms': 998, 'uptime_ms': 0, 'total_ms': 24738}
+INFO:     127.0.0.1:57951 - "POST /api/simulate/step HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57951 - "GET /api/snapshot HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57955 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     127.0.0.1:57964 - "GET /api/snapshot HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57967 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified
+INFO:     connection closed
+INFO:     127.0.0.1:57974 - "WebSocket /ws/snapshot" [accepted]
+INFO:     connection open
+INFO:     connection closed
+2026-04-04 06:04:04 [error    ] cdm_background_error           err='operands could not be broadcast together with shapes (6,) (3,) '
+INFO:     127.0.0.1:58254 - "GET /frontend/index.html HTTP/1.1" 304 Not Modified

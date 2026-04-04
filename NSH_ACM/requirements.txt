@@ -1,0 +1,13 @@
+# requirements.txt — All libraries with version pins and licence attribution [RULE 8]
+fastapi==0.135.0          # MIT Licence — Sebastián Ramírez (2026 Stable)
+uvicorn[standard]==0.41.0  # BSD Licence — Encode OSS (2026 Stable)
+pydantic==2.12.5           # MIT Licence — Samuel Colvin (2026 Stable)
+numpy==2.4.4             # BSD Licence — NumPy Developers (2026 Stable)
+scipy==1.17.1             # BSD Licence — SciPy Developers (2026 Stable)
+scikit-learn==1.8.0       # BSD Licence — Scikit-learn Developers (Anomaly detection)
+structlog==25.5.0         # MIT/Apache Licence — Hynek Schlawack (2026 Stable)
+aiosqlite==0.22.1         # MIT Licence — Jab / Omnilib
+pytest==9.0.2             # MIT Licence — Pytest-dev team
+requests==2.32.5          # Apache 2.0 — Python-requests
+httpx==0.28.1             # BSD Licence — Encode OSS
+websockets==16.0          # BSD Licence — Aymeric Augustin (2026 Stable)

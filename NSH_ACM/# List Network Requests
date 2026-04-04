@@ -1,0 +1,6 @@
+# List Network Requests
+
+| reqid | method | url | status |
+|---|---|---|---|
+| 1 | GET | http://localhost:8000/favicon.ico | failed - 404 |
+| 2 | GET | http://localhost:8000/api/health | failed - 404 |

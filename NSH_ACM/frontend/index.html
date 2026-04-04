@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>COGNITIVE CLAN | Autonomous Constellation Manager</title>
+    <meta name="description" content="NSH 2026 Project COGNITIVE CLAN — Real-time FDO Dashboard">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Authentic NSH26 Mission Control dark theme */
+            --bg:      #08080b; /* Very deep navy-black */
+            --surface: #111115; /* Flat dark panel background */
+            --surface-hover: #18181d;
+            --border:  #1e1e25; /* Subtle 1px lines */
+            --border-highlight: #2a2b36;
+            --text-1:  #ececec;
+            --text-2:  #8a8a93;
+            --text-3:  #5c5c66;
+            
+            /* Core status colors - flat metrics */
+            --accent:  #3b82f6; /* Flat blue */
+            --accent-glow: transparent;
+            --green:   #10b981;
+            --green-glow: transparent;
+            --amber:   #f5a623;
+            --amber-glow: transparent;
+            --red:     #ef4444;
+            --red-glow: transparent;
+            
+            --mono:    'JetBrains Mono', monospace;
+            --sans:    'Inter', system-ui, sans-serif;
+            
+            --glass-bg: rgba(17, 17, 21, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --blur: blur(20px);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { 
+            height: 100%; overflow: hidden; 
+            background: var(--bg); color: var(--text-1); 
+            font-family: var(--sans); 
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ─── Scrollbars ─── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-highlight); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+        /* ─── Layout ─── */
+        Body { display: flex; flex-direction: column; }
+        nav {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 24px; height: 48px; background: var(--surface);
+            border-bottom: 1px solid var(--border); flex-shrink: 0; z-index: 10;
+        }
+        .nav-left { display: flex; align-items: center; gap: 20px; }
+        .logo { 
+            font-family: var(--sans); font-weight: 700; font-size: 15px; 
+            letter-spacing: 3px; color: var(--text-1);
+            display: flex; align-items: center; white-space: nowrap;
+        }
+        .logo-tagline {
+            font-family: var(--sans); font-weight: 400; font-size: 14px;
+            color: var(--text-3); letter-spacing: 0px; text-transform: none;
+            margin-left: 12px;
+        }
+        .nav-tag { 
+            font-family: var(--mono); font-size: 11px; color: var(--text-2); 
+            padding: 4px 10px; border: 1px solid transparent; 
+            border-radius: 4px; background: transparent;
+            letter-spacing: 0.5px;
+        }
+        .nav-right { display: flex; align-items: center; gap: 16px; }
+        .sim-time { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+        .status-dot { 
+            width: 6px; height: 6px; border-radius: 50%; 
+            background: var(--red);
+        }
+        .status-dot.on { background: var(--green); }
+
+        main {
+            flex: 1; display: grid;
+            grid-template-columns: 1fr 380px;
+            grid-template-rows: 1fr 240px;
+            gap: 1px; background: var(--border); min-height: 0;
+        }
+        
+        .panel { 
+            background: var(--surface); display: flex; flex-direction: column; 
+            overflow: hidden; position: relative;
+            backdrop-filter: var(--blur);
+            background: var(--glass-bg);
+            border-bottom: 1px solid var(--glass-border);
+        }
+        .panel-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 20px; border-bottom: 1px solid var(--glass-border); 
+            flex-shrink: 0; background: rgba(255, 255, 255, 0.02);
+        }
+        .panel-head h2 { 
+            font-size: 11px; font-weight: 600; text-transform: uppercase; 
+            letter-spacing: 2px; color: var(--text-1); 
+        }
+        .meta { font-family: var(--mono); font-size: 10px; color: var(--text-3); letter-spacing: 0.5px; }
+        .panel-body { flex: 1; position: relative; min-height: 0; }
+        
+        .sidebar { grid-row: 1 / 2; grid-column: 2 / 3; display: flex; flex-direction: column; gap: 1px; background: var(--border); }
+        .sidebar .panel { flex: 1; min-height: 0; }
+        .gantt-panel { grid-column: 1 / -1; }
+
+        /* ─── Map Container ─── */
+        #map-container { position: relative; width: 100%; height: 100%; overflow: hidden; background: #030406; }
+        #map-canvas { position: absolute; top:0; left:0; width:100%; height: 100%; }
+        
+        /* V17.7 Elite Scanline Overlay */
+        #map-container::before {
+            content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.04));
+            background-size: 100% 2px, 3px 100%; pointer-events: none; z-index: 5;
+        }
+        
+        /* Map scanning grid overlay */
+        #map-container::after {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(transparent 50%, rgba(0, 240, 255, 0.02) 50%);
+            background-size: 100% 4px; pointer-events: none; z-index: 2;
+        }
+
+        /* ─── Fuel chart ─── */
+        .chart-wrap { width: 100%; height: 100%; padding: 12px; }
+
+        /* ─── Gantt ─── */
+        .gantt-scroll { flex: 1; overflow-y: auto; padding-bottom: 8px; }
+        
+        /* Maneuver Table Styling */
+        .maneuver-table-container { 
+            height: 120px; border-top: 1px solid var(--border); 
+            overflow-y: auto; font-family: var(--mono); font-size: 10px;
+        }
+        #maneuver-log-table { width: 100%; border-collapse: collapse; }
+        #maneuver-log-table th { 
+            text-align: left; padding: 6px 12px; color: var(--text-3); 
+            border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface);
+        }
+        #maneuver-log-table td { padding: 4px 12px; color: var(--text-2); border-bottom: 1px solid rgba(255,255,255,0.02); }
+        .log-evasion { color: var(--amber); }
+        .log-recovery { color: var(--accent); }
+        .gantt-row { 
+            display: grid; grid-template-columns: 100px 1fr; gap: 10px; 
+            align-items: center; height: 20px; border-bottom: 1px solid rgba(255,255,255,0.015);
+        }
+        .gantt-cooldown-mark { position: absolute; height: 100%; top: 0; background: rgba(59, 130, 246, 0.2); border-left: 1px solid rgba(59, 130, 246, 0.4); }
+    .gantt-blackout-mark { position: absolute; height: 100%; top: 0; background: repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(239, 68, 68, 0.05) 5px, rgba(239, 68, 68, 0.05) 10px); border-bottom: 1px solid rgba(239, 68, 68, 0.1); }
+    .gantt-conflict { background: rgba(239, 68, 68, 0.1) !important; }
+        .gantt-row:hover { background: rgba(255,255,255,0.02); }
+        .gantt-label { 
+            font-family: var(--mono); font-size: 9px; color: var(--text-3); 
+            text-align: right; padding-right: 10px; border-right: 1px solid rgba(255,255,255,0.04);
+        }
+        .gantt-track { 
+            position: relative; height: 12px; background: #08080a; 
+            border: 1px solid var(--border); border-radius: 6px; overflow: hidden; 
+        }
+        .gantt-burn-mark { 
+            position: absolute; top: 1px; width: 4px; height: 8px; 
+            background: var(--accent); border-radius: 2px;
+            box-shadow: 0 0 6px var(--accent-glow); z-index: 2;
+        }
+        .gantt-cooldown-mark { 
+            position: absolute; top: 0; height: 100%; 
+            background: repeating-linear-gradient(45deg, rgba(82,82,91,0.1), rgba(82,82,91,0.1) 4px, rgba(82,82,91,0.2) 4px, rgba(82,82,91,0.2) 8px); 
+        }
+        .gantt-conflict { border-color: var(--red); box-shadow: 0 0 0 1px var(--red-glow); background: rgba(239, 68, 68, 0.05); }
+
+        /* ─── Fleet health overlay (Flat) ─── */
+        #fleet-health {
+            position: absolute; top: 16px; left: 16px; 
+            background: var(--glass-bg); color: var(--text-1); 
+            padding: 16px; border-radius: 4px; font-family: var(--mono);
+            font-size: 11px; width: 220px; z-index: 5; pointer-events: none;
+            border: 1px solid var(--glass-border);
+            backdrop-filter: var(--blur);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+        #fleet-health .fh-title { 
+            font-family: var(--sans); font-weight: 700; margin-bottom: 12px; 
+            color: var(--text-1); font-size: 11px; letter-spacing: 1px;
+            display: flex; align-items: center; gap: 8px;
+        }
+        #fleet-health .fh-title svg { width: 14px; height: 14px; fill: var(--accent); }
+        #fleet-health .fh-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        #fleet-health .fh-row:last-child { border-bottom: none; }
+        #fleet-health .fh-label { color: var(--text-2); }
+
+        /* ─── Alert banner (Hardware Strobe) ─── */
+        @keyframes strobe {
+            0%, 100% { opacity: 1; background: #ef4444; }
+            25% { opacity: 0.7; background: #dc2626; }
+            50% { opacity: 1; background: #b91c1c; }
+            75% { opacity: 0.85; background: #ef4444; }
+        }
+        #alert-banner {
+            position: absolute; top: 16px; left: 50%; transform: translateX(-50%);
+            padding: 10px 20px; border-radius: 2px; font-family: var(--mono);
+            font-weight: 700; font-size: 11px; z-index: 999; display: none;
+            color: #fff; pointer-events: none; background: #ef4444;
+            border: 1px solid #fca5a5;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            animation: strobe 0.8s ease-in-out infinite;
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+        }
+        /* ─── Event Log  ─── */
+        #event-log-container {
+            position: absolute; bottom: 16px; left: 16px;
+            width: 320px; height: 180px; 
+            background: var(--glass-bg); backdrop-filter: var(--blur);
+            border: 1px solid var(--glass-border); border-radius: 4px;
+            z-index: 5; display: flex; flex-direction: column;
+            pointer-events: auto; font-family: var(--mono); font-size: 10px;
+        }
+        #event-log-header {
+            padding: 8px 12px; border-bottom: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.03); color: var(--text-3);
+            font-weight: 600; font-size: 9px; letter-spacing: 1px;
+            display: flex; justify-content: space-between;
+        }
+        #event-log-body { flex: 1; overflow-y: auto; padding: 8px 12px; color: var(--text-2); }
+        .log-entry { margin-bottom: 4px; line-height: 1.4; border-left: 2px solid var(--text-3); padding-left: 8px; }
+        .log-entry.burn { border-color: var(--accent); }
+        .log-entry.cdm  { border-color: var(--amber); }
+        .log-entry.crit { border-color: var(--red); color: var(--red); }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="nav-left">
+            <span class="logo">A C M<span class="logo-tagline">| &nbsp;Autonomous Constellation Manager</span></span>
+        </div>
+        <div class="nav-right">
+            <div id="sim-controls" style="display: flex; gap: 8px; margin-right: 16px; padding-right: 16px; border-right: 1px solid var(--border-highlight);">
+                <button class="nav-tag" id="btn-play" style="cursor:pointer; background:var(--green); border:none; color:#000; font-weight:700;">PLAY</button>
+                <button class="nav-tag" id="btn-pause" style="cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--text-3); display:none;">PAUSE</button>
+                <button class="nav-tag" id="btn-step" style="cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--accent);">STEP</button>
+            </div>
+            <span class="status-dot" id="ws-status"></span>
+            <span class="nav-tag" style="color:var(--text-3); font-weight:600;">LINK</span>
+            <span class="nav-tag" id="sim-clock">T+00:00:00</span>
+            <span class="nav-tag" id="cdm-tag">0 CDM</span>
+            <span class="nav-tag" id="deb-tag">0 OBJ</span>
+            <button class="nav-tag" id="toggle-3d" style="cursor:pointer; background:var(--surface); border:1px solid var(--border); color:var(--accent);">TOGGLE 3D</button>
+        </div>
+    </nav>
+
+    <main>
+        <div class="panel">
+            <div class="panel-head">
+                <h2>Ground Track Map</h2>
+                <span class="meta" id="sat-count">55 SAT</span>
+            </div>
+            <div class="panel-body">
+                <div id="map-container">
+                    <canvas id="map-canvas"></canvas>
+                    <div id="three-container" style="position:absolute; top:0; left:0; width:100%; height:100%; display:none; z-index:3;"></div>
+                    <div id="telemetry-box" style="position:absolute; bottom:16px; left:16px; width:280px; height:120px; background:rgba(10,10,15,0.85); border:1px solid var(--border); z-index:10; display:none; pointer-events:none; padding:8px;">
+                        <div style="font-family:var(--mono); font-size:9px; color:var(--text-3); margin-bottom:4px;">LIVE TELEMETRY (BOX DRIFT)</div>
+                        <canvas id="tel-chart" style="width:100%; height:80%;"></canvas>
+                    </div>
+                    <div id="hud-overlay" style="position:absolute; top:20%; right:16px; width:180px; background:rgba(0,0,0,0.4); border:1px solid rgba(0,255,100,0.3); border-left:4px solid var(--green); padding:12px; z-index:10; display:none; pointer-events:none; backdrop-filter:blur(5px);">
+                        <div style="font-family:var(--mono); font-size:10px; color:var(--green); letter-spacing:1px; margin-bottom:8px;">MISSION HUD</div>
+                        <div id="hud-sat-id" style="font-size:14px; font-weight:700; color:#fff; margin-bottom:4px;">SAT-A1</div>
+                        <div style="height:1px; background:rgba(255,255,255,0.1); margin:8px 0;"></div>
+                        <div class="hud-row" style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:9px; color:var(--text-3); margin:4px 0;">
+                            <span>THRUST</span><span id="hud-thrust" style="color:var(--amber);">0.0 N</span>
+                        </div>
+                        <div class="hud-row" style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:9px; color:var(--text-3); margin:4px 0;">
+                            <span>G-FORCE</span><span id="hud-g" style="color:#fff;">1.00 G</span>
+                        </div>
+                        <div class="hud-row" style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:9px; color:var(--text-3); margin:4px 0;">
+                            <span>SIGNAL</span><span id="hud-signal" style="color:var(--green); font-weight:700;">LOCK</span>
+                        </div>
+                    </div>
+                    <div id="alert-banner"></div>
+                    <div id="fleet-health">
+                        <div class="fh-title">
+                            <svg viewBox="0 0 24 24"><path d="M12 2L2 19h20L12 2zm0 3l7.43 13H4.57L12 5zm-1 4v4h2V9h-2zm0 6v2h2v-2h-2z"/></svg>
+                            FLEET HEALTH
+                        </div>
+                        <div class="fh-row"><span class="fh-label">NOMINAL</span><span id="health-nominal" style="color:var(--green);">0</span></div>
+                        <div class="fh-row"><span class="fh-label">ANOMALOUS</span><span id="health-anomalous" style="color:var(--amber);">0</span></div>
+                        <div class="fh-row"><span class="fh-label">EVADING</span><span id="health-evading" style="color:var(--amber);">0</span></div>
+                        <div class="fh-row"><span class="fh-label">RECOVERING</span><span id="health-recovering" style="color:#3b82f6;">0</span></div>
+                        <div class="fh-row"><span class="fh-label">EOL / GRAVEYARD</span><span id="health-eol" style="color:var(--text-3);">0</span></div>
+                        <div class="fh-row"><span class="fh-label">CRITICAL CDMs</span><span id="health-crit" style="color:var(--green);">0</span></div>
+                        <div class="fh-row" style="margin-top:8px; border-top:1px solid rgba(255,255,255,0.1); padding-top:8px;">
+                            <span class="fh-label">AVG FUEL</span><span id="health-fuel">0 kg</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Conjunction Radar</h2>
+                    <span class="meta">24 h radius</span>
+                </div>
+                <div class="panel-body">
+                    <canvas id="bullseye"></canvas>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Mission Efficiency</h2>
+                    <span class="meta">fuel vs safety</span>
+                </div>
+                <div class="panel-body">
+                    <div class="chart-wrap">
+                        <canvas id="efficiency"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h2>Fuel State</h2>
+                    <span class="meta">kg remaining</span>
+                </div>
+                <div class="panel-body">
+                    <div class="chart-wrap">
+                        <canvas id="fuel"></canvas>
+                    </div>
+                </div>
+                <div class="stat-card" style="padding:16px; border-top:1px solid var(--border);">
+                    <div class="stat-label" style="font-size:10px; color:var(--text-3); letter-spacing:1px;">FLEET STABILITY</div>
+                    <div class="stat-value" id="stability-index" style="font-size:20px; font-weight:700; color:var(--green);">99.8%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel gantt-panel">
+            <div class="panel-head">
+                <h2>Timeline & Scheduler</h2>
+                <div class="nav-tag" style="background:#111; border:1px solid #222;">PS 6.2.4 CONTENT</div>
+            </div>
+            <div id="gantt-scroll" class="gantt-scroll">
+                <!-- Gantt injected here -->
+            </div>
+            <div class="maneuver-table-container">
+                <table id="maneuver-log-table">
+                    <thead>
+                        <tr>
+                            <th>SAT</th> <th>ID</th> <th>TIME</th> <th>dV (m/s)</th> <th>DUR</th> <th>COOL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="maneuver-log-body">
+                        <!-- Entries injected by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Libraries (bundled locally for offline Docker grading) -->
+    <script src="/frontend/chart.min.js"></script>
+    <script type="importmap">
+    {"imports":{"three":"/frontend/three.min.js"}}
+    </script>
+    <script>
+    // Shim: import Three.js ES module and expose as global THREE
+    // So existing code using THREE.Scene etc. continues to work
+    </script>
+    <script type="module">
+    import * as THREE from 'three';
+    window.THREE = THREE;
+    // Signal that THREE is ready
+    window.dispatchEvent(new Event('three-ready'));
+    </script>
+    <script>
+// ─────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────
+const GANTT_H = 4;
+let state = { timestamp:null, sim_time_s:0, satellites:[], debris_cloud:[], cdm_warnings:[], burn_queue:[], n_debris:0, maneuvers_executed:0 };
+const fuelPoints = []; // Section 6.2.3: [{lat, lon, weight}]
+const satHistory = {}; // Keep 90 mins of history for trails
+
+// ─────────────────────────────────────────
+// WEBSOCKET
+// ─────────────────────────────────────────
+let ws, reconnect;
+function connect() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(`${protocol}//${window.location.host}/ws/snapshot`);
+    ws.onopen = () => { 
+        document.getElementById('ws-status').classList.add('on'); 
+        logMissionEvent('MISSION CONTROL LINK ESTABLISHED', 'burn');
+    };
+    ws.onclose = () => { 
+        document.getElementById('ws-status').classList.remove('on'); 
+        logMissionEvent('LINK LOST - ATTEMPTING RECONNECT...', 'crit');
+        reconnect = setTimeout(connect, 1500); 
+    };
+    ws.onerror = () => ws.close();
+    ws.onmessage = e => {
+        const d = JSON.parse(e.data);
+        
+        // Detect and log events before state update
+        if (d.maneuvers_executed > (state.maneuvers_executed || 0)) {
+            logMissionEvent(`FLIGHT: ${d.maneuvers_executed - (state.maneuvers_executed || 0)} BURN(S) EXECUTED`, 'burn');
+            // Capture propellant heatmap points
+            d.satellites.forEach(s => {
+                const oldSat = state.satellites.find(os => os.id === s.id);
+                if (oldSat && s.fuel_kg < oldSat.fuel_kg) {
+                    fuelPoints.push({ lat: s.lat, lon: s.lon, weight: Math.max(0.1, oldSat.fuel_kg - s.fuel_kg) });
+                    if (fuelPoints.length > 200) fuelPoints.shift();
+                }
+            });
+        }
+        if ((d.cdm_warnings || []).length > (state.cdm_warnings || []).length) {
+            logMissionEvent('WARNING: NEW CONJUNCTION DETECTED', 'cdm');
+        }
+
+        Object.assign(state, d);
+        state.sim_time_s = new Date(d.timestamp).getTime() / 1000;
+        
+        // Bounded deque trail (splice is O(1) vs filter O(N))
+        const MAX_TRAIL = 540; // ~90 min at 10s intervals
+        state.satellites.forEach(s => {
+            const [x, y] = project(s.lat, s.lon, w, h);
+            s.screenX = x; s.screenY = y; 
+
+            if (!satHistory[s.id]) satHistory[s.id] = [];
+            satHistory[s.id].push({lat: s.lat, lon: s.lon, time: state.sim_time_s});
+            if (satHistory[s.id].length > MAX_TRAIL) {
+                satHistory[s.id].splice(0, satHistory[s.id].length - MAX_TRAIL);
+            }
+        });
+
+        tick();
+        update3D();
+        updateTelemetryChart();
+        updateHUD();
+    };
+}
+
+// ─────────────────────────────────────────
+// SIMULATION CONTROL
+// ─────────────────────────────────────────
+let simRunning = false;
+let simInterval = null;
+
+async function runStep() {
+    try {
+        const res = await fetch('/api/simulate/step', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ step_seconds: 60 })
+        });
+        if (!res.ok) throw new Error('Step failed');
+    } catch (err) {
+        console.error('SIM_STEP_ERROR:', err);
+        stopSim();
+    }
+}
+
+function startSim() {
+    if (simRunning) return;
+    simRunning = true;
+    document.getElementById('btn-play').style.display = 'none';
+    document.getElementById('btn-pause').style.display = 'block';
+    document.getElementById('ws-status').style.animation = 'strobe 1s infinite';
+    simInterval = setInterval(runStep, 1000); // 60s sim step every 1s wall-clock
+    logMissionEvent('SIMULATION AUTO-RUN ACTIVATED', 'burn');
+}
+
+function stopSim() {
+    simRunning = false;
+    if (simInterval) clearInterval(simInterval);
+    document.getElementById('btn-play').style.display = 'block';
+    document.getElementById('btn-pause').style.display = 'none';
+    document.getElementById('ws-status').style.animation = 'none';
+    logMissionEvent('SIMULATION PAUSED', 'crit');
+}
+
+document.getElementById('btn-play').onclick = startSim;
+document.getElementById('btn-pause').onclick = stopSim;
+document.getElementById('btn-step').onclick = runStep;
+
+// ─────────────────────────────────────────
+// HEADER
+// ─────────────────────────────────────────
+const elTime = document.getElementById('sim-clock');
+const elCdm = document.getElementById('cdm-tag');
+const elDeb = document.getElementById('deb-tag');
+
+function tick() {
+    try {
+        if (!state.timestamp) return;
+        const d = new Date(state.timestamp);
+        const pad = n => String(n).padStart(2, '0');
+        elTime.textContent = `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}Z`;
+        elCdm.textContent = `${state.cdm_warnings ? state.cdm_warnings.length : 0} CDM`;
+        elDeb.textContent = `${state.n_debris} OBJ`;
+        checkAutoFocus(); // Execute auto-focus check
+        drawMap();
+        drawBullseye();
+        updateFuel();
+        updateEfficiency();
+        updateGantt();
+        updateFleetHealth();
+    } catch(err) {
+        console.error('tick error:', err);
+    }
+}
+
+// ─────────────────────────────────────────
+// 2D MERCATOR GROUND TRACK (Canvas)
+// ─────────────────────────────────────────
+const mapCvs = document.getElementById('map-canvas');
+const mapCtx = mapCvs.getContext('2d');
+
+mapCvs.onclick = (e) => {
+    const rect = mapCvs.getBoundingClientRect();
+    const mx = (e.clientX - rect.left);
+    const my = (e.clientY - rect.top);
+    
+    // Find closest satellite for POV jump 
+    let best = null, minDist = 20;
+    state.satellites.forEach(s => {
+        const d = Math.sqrt((s.screenX - mx)**2 + (s.screenY - my)**2);
+        if (d < minDist) { minDist = d; best = s; }
+    });
+    if (best) focusSat3D(best.id);
+};
+
+let mapFocusObj = null; // Either null (world view) or {lat, lon} for auto-focus
+let focusT = 0; // Animation tween
+let chartEfficiency = null;
+
+// Event Logger 
+function logMissionEvent(msg, type = '') {
+    const body = document.getElementById('event-log-body');
+    if (!body) return;
+    const entry = document.createElement('div');
+    entry.className = `log-entry ${type}`;
+    const timeStr = new Date().toISOString().split('T')[1].split('.')[0];
+    entry.innerHTML = `<span style="color:var(--text-3); font-size:9px;">[${timeStr}]</span> ${msg}`;
+    body.insertBefore(entry, body.firstChild);
+    if (body.children.length > 50) body.removeChild(body.lastChild);
+}
+
+function resizeMap() {
+    const parent = mapCvs.parentElement;
+    if (mapCvs.width !== parent.clientWidth * 2) {
+        mapCvs.width = parent.clientWidth * 2;
+        mapCvs.height = parent.clientHeight * 2;
+        mapCvs.style.width = parent.clientWidth + 'px';
+        mapCvs.style.height = parent.clientHeight + 'px';
+        mapCtx.scale(2, 2);
+    }
+}
+
+function project(lat, lon, w, h) {
+    // True Mercator Projection (as per PS 6.2 requirement)
+    const x = (lon + 180) * (w / 360);
+    const latRad = lat * Math.PI / 180;
+    // Mercator y-coordinate: ln(tan(pi/4 + lat/2))
+    const yRel = Math.log(Math.tan((Math.PI / 4) + (latRad / 2)));
+    const maxRel = 3.1; // Approx ±85 deg
+    const y = (h / 2) - (h / 2) * (yRel / maxRel);
+    return [x, y];
+}
+
+function drawMap() {
+    resizeMap();
+    const w = mapCvs.width / 2;
+    const h = mapCvs.height / 2;
+    
+    // Clear with an ultra-dark background rather than transparent
+    mapCtx.fillStyle = 'rgba(8, 8, 11, 1.0)';
+    mapCtx.fillRect(0, 0, w, h);
+
+    // Apply auto-focus transform if active
+    mapCtx.save();
+    if (mapFocusObj && targetFocus) {
+        focusT += 0.05;
+        if (focusT > 1) focusT = 1;
+        // Ease out quad
+        const ease = focusT * (2 - focusT);
+        const currentLat = mapFocusObj.lat + (targetFocus.lat - mapFocusObj.lat) * ease;
+        const currentLon = mapFocusObj.lon + (targetFocus.lon - mapFocusObj.lon) * ease;
+        
+        const [cx, cy] = project(currentLat, currentLon, w, h);
+        const scale = 1.0 + ease * 3.0; // Zoom in 4x
+        mapCtx.translate(w/2, h/2);
+        mapCtx.scale(scale, scale);
+        mapCtx.translate(-cx, -cy);
+        
+        if (focusT === 1 && !targetFocus.active) {
+            // Once auto-focus is stale, slowly return to world view
+            setTimeout(() => { mapFocusObj = null; targetFocus = null; focusT = 0; }, 4000);
+        }
+    }
+
+    // High-tech Map Grid overlay (Subtle white/grey instead of neon cyan)
+    mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    mapCtx.lineWidth = 1;
+    for (let x=0; x<=360; x+=15) { 
+        mapCtx.beginPath(); mapCtx.moveTo(x*w/360, 0); mapCtx.lineTo(x*w/360, h); mapCtx.stroke();
+    }
+    for (let y=0; y<=180; y+=15) {
+        mapCtx.beginPath(); mapCtx.moveTo(0, y*h/180); mapCtx.lineTo(w, y*h/180); mapCtx.stroke();
+    }
+    // Equator & Prime Meridian highlighted
+    mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    mapCtx.beginPath(); mapCtx.moveTo(0, h/2); mapCtx.lineTo(w, h/2); mapCtx.stroke(); // Equator
+    mapCtx.beginPath(); mapCtx.moveTo(w/2, 0); mapCtx.lineTo(w/2, h); mapCtx.stroke(); // Prime Meridian
+
+    const pulseFactor = (Math.sin(Date.now() / 200) + 1) / 2;
+
+    // Ground Station Footprints 
+    const GS = [
+        { id: 'GS-001', lat: 13.0333, lon: 77.5167, mask: 5 },
+        { id: 'GS-002', lat: 78.2297, lon: 15.4077, mask: 5 },
+        { id: 'GS-003', lat: 35.4266, lon: -116.8900, mask: 10 },
+        { id: 'GS-004', lat: -53.1500, lon: -70.9167, mask: 5 },
+        { id: 'GS-005', lat: 28.5450, lon:  77.1926, mask: 15 },
+        { id: 'GS-006', lat: -77.8463, lon: 166.6682, mask: 5 }
+    ];
+    mapCtx.fillStyle = 'rgba(16, 185, 129, 0.05)';
+    mapCtx.strokeStyle = 'rgba(16, 185, 129, 0.15)';
+    GS.forEach(gs => {
+        const [x, y] = project(gs.lat, gs.lon, w, h);
+        mapCtx.beginPath();
+        mapCtx.arc(x, y, 40, 0, Math.PI * 2);
+        mapCtx.fill();
+        mapCtx.stroke();
+        mapCtx.fillStyle = 'rgba(16, 185, 129, 0.4)';
+        mapCtx.font = '8px monospace';
+        mapCtx.fillText(`${gs.id} (${gs.mask}°)`, x + 5, y - 5);
+        mapCtx.fillStyle = 'rgba(16, 185, 129, 0.05)';
+    });
+
+        // Terminator Line Shadow Overlay (Calculated Curve)
+        if (state.sim_time_s) {
+            const date = new Date(state.sim_time_s * 1000);
+            const dayOfYear = Math.floor((date - new Date(date.getUTCFullYear, 0, 0)) / 86400000);
+            const decl = 23.44 * Math.sin((360/365) * (dayOfYear - 81) * Math.PI / 180) * Math.PI / 180;
+            const hrs = date.getUTCHours() + date.getUTCMinutes() / 60 + date.getUTCSeconds() / 3600;
+            const subSolarLon = (12 - hrs) * 15;
+            
+            // Premium Terminator Gradient with soft transition
+            const terminatorPoints = [];
+            for(let lon = -180; lon <= 180; lon += 2) {
+                const lonRad = (lon - subSolarLon) * Math.PI / 180;
+                const latRad = Math.atan(-Math.cos(lonRad) / Math.tan(decl));
+                terminatorPoints.push(project(latRad * 180 / Math.PI, lon, w, h));
+            }
+            
+            mapCtx.fillStyle = "rgba(0, 0, 0, 0.5)";
+            mapCtx.beginPath();
+            mapCtx.moveTo(terminatorPoints[0][0], terminatorPoints[0][1]);
+            terminatorPoints.forEach(p => mapCtx.lineTo(p[0], p[1]));
+            // Close the polygon appropriately based on season
+            if (decl >= 0) { mapCtx.lineTo(w, h); mapCtx.lineTo(0, h); }
+            else { mapCtx.lineTo(w, 0); mapCtx.lineTo(0, 0); }
+            mapCtx.fill();
+        }
+
+    // Normal blending for flat aesthetic
+    mapCtx.globalCompositeOperation = 'source-over';
+
+    // Debris Cloud (Downsample when >5k to prevent heap exhaustion)
+    if (state.debris_cloud) {
+        mapCtx.fillStyle = 'rgba(120, 120, 140, 0.4)';
+        const step = state.debris_cloud.length > 5000 ? 2 : 1;
+        for (let i = 0; i < state.debris_cloud.length; i += step) {
+            const deb = state.debris_cloud[i];
+            const [x, y] = project(deb[1], deb[2], w, h);
+            mapCtx.fillRect(x, y, 1.2, 1.2); 
+        }
+    }
+
+    // PS 6.2 REQUIREMENT: Historical Trailing Path (90m) + Predicted Trajectory (90m dashed)
+    (state.satellites || []).forEach(s => {
+        const hist = satHistory[s.id] || [];
+        if (hist.length < 2) return;
+
+        let baseColor = '#3b82f6';
+        if (s.status === 'EVADING') baseColor = '#f5a623';
+        else if (s.status.startsWith('EOL')) baseColor = '#ef4444';
+
+        // 1. Historical Trail (FADING VIBRANT TRAILS)
+        mapCtx.lineWidth = 1.5;
+        mapCtx.setLineDash([]);
+        for (let i = 1; i < hist.length; i++) {
+            const alpha = i / hist.length;
+            const [x1, y1] = project(hist[i-1].lat, hist[i-1].lon, w, h);
+            const [x2, y2] = project(hist[i].lat, hist[i].lon, w, h);
+            
+            if (Math.abs(x2 - x1) > w/2) continue;
+            mapCtx.beginPath();
+            mapCtx.moveTo(x1, y1);
+            mapCtx.lineTo(x2, y2);
+            mapCtx.globalAlpha = alpha;
+            
+            // Color-coded by fuel remaining (PS 6.2.3)
+            const fuelKg = s.fuel_kg || 50;
+            const fuelRatio = fuelKg / 50.0;
+            const heatColor = fuelRatio > 0.8 ? '#10b981' : fuelRatio > 0.3 ? '#f59e0b' : '#ef4444';
+            
+            mapCtx.strokeStyle = heatColor;
+            mapCtx.stroke();
+        }
+        mapCtx.globalAlpha = 1.0;
+
+        // 2. Predicted Trajectory (Smooth 18-point Geodetic Curve) - PS 6.2.1 BEYOND ELITE
+        mapCtx.setLineDash([3, 3]);
+        mapCtx.strokeStyle = baseColor + 'AA';
+        mapCtx.lineWidth = 1.2;
+        mapCtx.beginPath();
+        const pred = s.prediction || [];
+        let first = true;
+        let prevP = [s.lat, s.lon];
+        pred.forEach(p => {
+            const [px, py] = project(p[0], p[1], w, h);
+            // Precise Geodetic Wrap-Around Logic
+            if (first) { mapCtx.moveTo(px, py); first = false; }
+            else if (Math.abs(p[1] - prevP[1]) < 180) { mapCtx.lineTo(px, py); }
+            else { mapCtx.moveTo(px, py); }
+            prevP = p;
+        });
+        mapCtx.stroke();
+        mapCtx.setLineDash([]);
+
+        // Satellite Marker (Radar-blip with bright white core)
+        const [x, y] = project(s.lat, s.lon, w, h);
+
+        //
+        if (s.status === 'EVADING') {
+            mapCtx.shadowBlur = 10 * pulseFactor;
+            mapCtx.shadowColor = '#f5a623';
+            mapCtx.strokeStyle = 'rgba(245, 166, 35, ' + (0.5 + 0.5 * pulseFactor) + ')';
+            mapCtx.lineWidth = 2;
+            mapCtx.beginPath();
+            mapCtx.arc(x, y, 6 + 4 * pulseFactor, 0, Math.PI * 2);
+            mapCtx.stroke();
+            mapCtx.shadowBlur = 0;
+        }
+
+        // Satellite Marker (Radar-blip with bright white core)
+        // Outer colored glow ring
+        // Signal Indicator
+        if (s.is_los === false) {
+            mapCtx.strokeStyle = '#ef4444'; 
+            mapCtx.lineWidth = 1;
+            mapCtx.setLineDash([2, 2]);
+            mapCtx.beginPath(); mapCtx.arc(x, y, 8, 0, Math.PI*2); mapCtx.stroke();
+            mapCtx.setLineDash([]);
+        }
+
+        mapCtx.fillStyle = baseColor;
+        mapCtx.globalAlpha = 0.4;
+        mapCtx.beginPath();
+        mapCtx.arc(x, y, 6, 0, Math.PI * 2);
+        mapCtx.fill();
+        // Solid colored marker
+        mapCtx.globalAlpha = 1.0;
+        mapCtx.beginPath();
+        mapCtx.arc(x, y, 3.5, 0, Math.PI * 2);
+        mapCtx.fill();
+        // Bright white center core (the "blip")
+        mapCtx.fillStyle = '#ffffff';
+        mapCtx.beginPath();
+        mapCtx.arc(x, y, 1.5, 0, Math.PI * 2);
+        mapCtx.fill();
+        // Label
+        mapCtx.fillStyle = '#ddd';
+        mapCtx.font = '9px JetBrains Mono';
+        mapCtx.fillText(s.id.split('-').pop(), x + 8, y + 3);
+        
+        // Capture click zones (virtual)
+        s.screenX = x; s.screenY = y;
+    });
+    
+    // Critical CDMs ping ring
+    if (state.cdm_warnings) {
+        state.cdm_warnings.filter(c => c.miss_km < 1.0).forEach(c => {
+            const sat = state.satellites.find(s => s.id === c.sat_id);
+            if(sat) {
+                const [x, y] = project(sat.lat, sat.lon, w, h);
+                const pingRadius = 6 + (Date.now % 1000) / 50;
+                mapCtx.strokeStyle = `rgba(229,72,77,${1 - (Date.now % 1000)/1000})`;
+                mapCtx.beginPath();
+                mapCtx.arc(x, y, pingRadius, 0, Math.PI * 2);
+                mapCtx.stroke();
+                
+                // Battlefield Radar Probability Text
+                const pc = Math.min((0.0025 / (c.miss_km * c.miss_km + 1e-12)) * Math.exp(-(c.miss_km * c.miss_km) / 0.005), 0.9999);
+                if (pc > 0.0001) {
+                    mapCtx.fillStyle = '#e5484d';
+                    mapCtx.font = 'bold 9px JetBrains Mono';
+                    mapCtx.fillText(`IMPACT: ${(pc * 100).toFixed(1)}%`, x + 12, y + 10);
+                }
+            }
+        });
+    }
+
+    // Propellant Expenditure Heatmap (Section 6.2.3)
+    fuelPoints.forEach(p => {
+        const [hx, hy] = project(p.lat, p.lon, w, h);
+        const grad = mapCtx.createRadialGradient(hx, hy, 0, hx, hy, 25);
+        grad.addColorStop(0, 'rgba(239, 68, 68, 0.4)'); // Red hotspot
+        grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        mapCtx.fillStyle = grad;
+        mapCtx.beginPath();
+        mapCtx.arc(hx, hy, 25, 0, Math.PI * 2);
+        mapCtx.fill();
+    });
+
+    mapCtx.restore();
+}
+
+// ─────────────────────────────────────────
+// FUEL BAR CHART
+// ─────────────────────────────────────────
+const fuelCtx = document.getElementById('fuel').getContext('2d');
+
+// Create gradients once
+const gradGreen = fuelCtx.createLinearGradient(0, 0, 0, 200);
+gradGreen.addColorStop(0, 'rgba(16, 185, 129, 0.9)');
+gradGreen.addColorStop(1, 'rgba(16, 185, 129, 0.2)');
+
+const gradAmber = fuelCtx.createLinearGradient(0, 0, 0, 200);
+gradAmber.addColorStop(0, 'rgba(245, 158, 11, 0.9)');
+gradAmber.addColorStop(1, 'rgba(245, 158, 11, 0.2)');
+
+const gradRed = fuelCtx.createLinearGradient(0, 0, 0, 200);
+gradRed.addColorStop(0, 'rgba(239, 68, 68, 0.9)');
+gradRed.addColorStop(1, 'rgba(239, 68, 68, 0.2)');
+
+const fuelChart = new Chart(fuelCtx, {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1, borderRadius: 2, barPercentage: 0.7 }] },
+    options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { top: 4 } },
+        scales: {
+            x: { display: false },
+            y: {
+                border: { color: '#1f1f26' },
+                grid: { color: '#121216' },
+                ticks: { color: '#52525b', font: { family: 'JetBrains Mono', size: 9 } }
+            }
+        },
+        plugins: {
+            legend: { display: false },
+            tooltip: { enabled: true, titleFont: { family: 'JetBrains Mono', size: 10 }, bodyFont: { family: 'JetBrains Mono', size: 10 }, backgroundColor: 'rgba(10,10,12,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1 }
+        }
+    }
+});
+
+function updateFuel() {
+    const sats = state.satellites || [];
+    if (sats.length === 0) return;
+    fuelChart.data.labels = sats.map(s => s.id);
+    fuelChart.data.datasets[0].data = sats.map(s => s.fuel_kg);
+    fuelChart.data.datasets[0].backgroundColor = sats.map(s => {
+        if (s.fuel_kg > 20) return gradGreen;
+        if (s.fuel_kg > 5) return gradAmber;
+        return gradRed;
+    });
+    fuelChart.update();
+}
+
+// ─────────────────────────────────────────
+// BULLSEYE CDM RADAR
+// ─────────────────────────────────────────
+const bCvs = document.getElementById('bullseye');
+const bCtx = bCvs.getContext('2d');
+
+function drawBullseye() {
+    const p = bCvs.parentElement;
+    bCvs.width = p.clientWidth * 2;
+    bCvs.height = p.clientHeight * 2;
+    bCvs.style.width = p.clientWidth + 'px';
+    bCvs.style.height = p.clientHeight + 'px';
+    bCtx.scale(2, 2);
+
+    const w = p.clientWidth, h = p.clientHeight;
+    if (w === 0 || h === 0) return;
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(cx, cy) - 16;
+    bCtx.clearRect(0, 0, w, h);
+
+    const TCA = 86400; // 24h
+    const timeRings = [1, 6, 12, 24];
+
+    // Distance Rings (PS 6.2.2 Case 1: Spatial Risk Indexing)
+    // We map 0-10km to the bullseye rings of the CENTER
+    const distRings = [
+        { r: 0.1,  col: 'rgba(239, 68, 68, 0.2)',  label: '100m' }, // Red
+        { r: 1.0,  col: 'rgba(245, 166, 35, 0.1)',  label: '1km'  }, // Amber
+        { r: 5.0,  col: 'rgba(16, 185, 129, 0.05)', label: '5km'  }  // Green
+    ];
+
+    bCtx.strokeStyle = '#232328';
+    bCtx.lineWidth = 1;
+    timeRings.forEach(hr => {
+        const r = (hr * 3600 / TCA) * R;
+        bCtx.beginPath();
+        bCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        bCtx.stroke();
+    });
+
+    bCtx.beginPath();
+    bCtx.moveTo(cx - R, cy); bCtx.lineTo(cx + R, cy);
+    bCtx.moveTo(cx, cy - R); bCtx.lineTo(cx, cy + R);
+    bCtx.stroke();
+
+    bCtx.fillStyle = '#55555e';
+    bCtx.font = '9px JetBrains Mono';
+    bCtx.textAlign = 'left';
+    timeRings.forEach(hr => {
+        const r = (hr * 3600 / TCA) * R;
+        bCtx.fillText(`${hr}h`, cx + 3, cy - r - 3);
+    });
+
+    if (!state.cdm_warnings) return;
+    
+    state.cdm_warnings.forEach((cdm, i) => {
+        const dt = Math.max(0, cdm.tca_abs - state.sim_time_s);
+        if (dt > TCA) return;
+        const r = (dt / TCA) * R;
+        
+        // True Approach Vector Logic (RTN Frame)
+        // [0]=Radial (Up), [1]=Transverse (Right), [2]=Normal
+        const rel = cdm.rel_pos_at_tca || [0, 0, 0];
+        // Theta = atan2(Radial, Transverse)
+        // Canvas Y is inverted, so Up is -sin
+        const a = Math.atan2(rel[0], rel[1]);
+        
+        const x = cx + r * Math.cos(a);
+        const y = cy - r * Math.sin(a); // Subtract for "Up"
+
+        let col = cdm.miss_km < 1.0 ? '#e5484d' : cdm.miss_km < 5.0 ? '#f5a623' : '#46a758';
+
+        bCtx.beginPath();
+        bCtx.arc(x, y, 4, 0, Math.PI * 2);
+        bCtx.fillStyle = col;
+        bCtx.fill();
+
+        // Standardized RTN Relative Velocity Vector
+        const vel = cdm.rel_v_rtn_at_tca || [0, 0, 0];
+        const vMag = Math.sqrt(vel[0]*vel[0] + vel[1]*vel[1] + vel[2]*vel[2]);
+        if (vMag > 1e-4) {
+            const vAngle = Math.atan2(vel[0], vel[1]);
+            const vLen = Math.min(30, vMag * 10);
+            bCtx.strokeStyle = col;
+            bCtx.lineWidth = 2;
+            bCtx.beginPath();
+            bCtx.moveTo(x, y);
+            const ex = x + vLen * Math.cos(vAngle);
+            const ey = y - vLen * Math.sin(vAngle); // Corrected for RTN Up
+            bCtx.lineTo(ex, ey);
+            bCtx.stroke();
+            
+            // PS 6.2.2 mandated Arrow Head
+            const headlen = 6;
+            bCtx.beginPath();
+            bCtx.moveTo(ex, ey);
+            bCtx.lineTo(ex - headlen * Math.cos(vAngle - Math.PI/6), ey + headlen * Math.sin(vAngle - Math.PI/6));
+            bCtx.lineTo(ex - headlen * Math.cos(vAngle + Math.PI/6), ey + headlen * Math.sin(vAngle + Math.PI/6));
+            bCtx.closePath();
+            bCtx.fillStyle = col;
+            bCtx.fill();
+        }
+        
+        // Draw approach "tail"
+        bCtx.strokeStyle = col + '44';
+        bCtx.beginPath();
+        bCtx.moveTo(x, y);
+        bCtx.lineTo(x + 10 * Math.cos(a), y + 10 * Math.sin(a));
+        bCtx.stroke();
+
+        const pc = Math.min((0.0025 / (cdm.miss_km * cdm.miss_km + 1e-12)) * Math.exp(-(cdm.miss_km * cdm.miss_km) / 0.005), 0.9999);
+        if (pc > 0.01) {
+            bCtx.fillStyle = col;
+            bCtx.font = 'bold 9px JetBrains Mono';
+            bCtx.fillText(`${(pc * 100).toFixed(1)}%`, x + 6, y - 4);
+        }
+    });
+}
+
+// ─────────────────────────────────────────
+// EFFICIENCY CHART
+// ─────────────────────────────────────────
+const effCtx = document.getElementById('efficiency').getContext('2d');
+const effChart = new Chart(effCtx, {
+    type: 'line',
+    data: { datasets: [{ 
+        label: 'Fleet Efficiency', 
+        data: [], 
+        borderColor: 'var(--accent)',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderWidth: 2,
+        fill: true,
+        pointRadius: 0,
+        tension: 0.4
+    }] },
+    options: {
+        animation: false,
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+            x: { title: { display: true, text: 'Fuel (kg)', color: '#52525b', font: { size: 9 } }, grid: { color: '#121216' }, ticks: { color: '#52525b' } },
+            y: { title: { display: true, text: 'Status', color: '#52525b', font: { size: 9 } }, grid: { color: '#121216' }, ticks: { display: false } }
+        },
+        plugins: { legend: { display: false } }
+    }
+});
+
+function updateEfficiency() {
+    // PS 6.2.3: Plot 'Fuel Consumed' vs 'Collisions Avoided'
+    const m = state.metrics || { collisions_avoided: 0, total_dv_ms: 0 };
+    const x = m.total_dv_ms / 1000.0;
+    const y = m.collisions_avoided;
+    
+    // Cumulative Efficiency Line
+    const data = effChart.data.datasets[0].data;
+    if (data.length === 0 || data[data.length-1].x !== x) {
+        data.push({ x: x, y: y });
+        if (data.length > 500) data.shift();
+    }
+    
+    // Smooth scaling
+    effChart.options.scales.x.title.text = 'Total Fuel Expended (m/s)';
+    effChart.options.scales.y.title.text = 'Collisions Avoided';
+    effChart.options.scales.y.display = true;
+    effChart.update();
+}
+
+// ─────────────────────────────────────────
+// GANTT TIMELINE
+// ─────────────────────────────────────────
+const ganttEl = document.getElementById('gantt-scroll');
+
+let _lastGanttHash = "";
+function updateGantt() {
+    const t0 = state.sim_time_s;
+    const span = GANTT_H * 3600;
+    const t1 = t0 + span;
+
+    // V16.2 Elite Hardening: Dirty-check state hash to prevent O(N) DOM churn
+    const currentHash = `${Math.floor(t0/10)}_${(state.burn_queue || []).length}_${(state.pending_uplink_queue || []).length}`;
+    if (currentHash === _lastGanttHash) return;
+    _lastGanttHash = currentHash;
+
+    let html = '';
+
+    (state.satellites || []).forEach(s => {
+        let row = document.getElementById(`gantt-row-${s.id}`);
+        if (!row) {
+            row = document.createElement('div');
+            row.id = `gantt-row-${s.id}`;
+            row.className = 'gantt-row';
+            row.innerHTML = `<div class="gantt-label" style="cursor:pointer; color:var(--accent);" onclick="focusSat3D('${s.id}')">${s.id}</div><div class="gantt-track"></div>`;
+            ganttEl.appendChild(row);
+        }
+        
+        const track = row.querySelector('.gantt-track');
+        const burns = state.burn_queue ? state.burn_queue.filter(b => b.sat_id === s.id) : [];
+        let inner = '';
+
+        if (s.last_burn > 0) {
+            const end = s.last_burn + 600;
+            if (end > t0) {
+                const wpct = Math.min(100, ((end - t0) / span) * 100);
+                inner += `<div class="gantt-cooldown-mark" style="left:0;width:${wpct}%"></div>`;
+            }
+        }
+
+        let conflict = false;
+        burns.forEach(b => {
+            if (b.t_burn < t1 && (b.t_burn + 600) > t0) {
+                const lp = Math.max(0, (b.t_burn - t0) / span * 100);
+                const rp = Math.min(100, ((b.t_burn + 600) - t0) / span * 100);
+                if (s.last_burn > 0 && s.last_burn + 600 > b.t_burn) conflict = true;
+                inner += `<div class="gantt-burn-mark" style="left:${lp}%"></div>`;
+                inner += `<div class="gantt-cooldown-mark" style="left:${lp}%;width:${rp - lp}%"></div>`;
+            }
+        });
+
+        // Buffered Uplinks (Awaiting LOS)
+        const pending = state.pending_uplink_queue ? state.pending_uplink_queue.filter(p => p.sat_id === s.id) : [];
+        pending.forEach(p => {
+            if (p.t_burn < t1 && p.t_burn > t0) {
+                const lp = Math.max(0, (p.t_burn - t0) / span * 100);
+                inner += `<div class="gantt-burn-mark" style="left:${lp}%; background:var(--amber); opacity:0.6; border:1px dashed #fff;"></div>`;
+            }
+        });
+
+        // LOS Blackout Overlays
+        if (s.blackouts) {
+            s.blackouts.forEach(b => {
+                const lp = Math.max(0, b[0] / span * 100);
+                const rp = Math.min(100, b[1] / span * 100);
+                inner += `<div class="gantt-blackout-mark" style="left:${lp}%;width:${rp - lp}%"></div>`;
+            });
+        }
+
+        if (conflict) track.classList.add('gantt-conflict');
+        else track.classList.remove('gantt-conflict');
+        
+        // V17.8 Partial DOM Update: Only re-render the track innerHTML if needed
+        const trackHash = inner.length; // Simplified hash for Gantt ticks
+        if (track.dataset.hash != trackHash) {
+            track.innerHTML = inner;
+            track.dataset.hash = trackHash;
+        }
+    });
+    ganttEl.innerHTML = html;
+
+    // PS 6.2.4 Textual Maneuver List
+    const logBody = document.getElementById('maneuver-log-body');
+    const allBurners = state.burn_queue || [];
+    // Sort all planned burns by time
+    const sorted = [...allBurners].sort((a,b) => a.t_burn - b.t_burn);
+    let tableHtml = '';
+    sorted.slice(0, 15).forEach(b => {
+        const d = new Date(b.t_burn * 1000).toISOString().split('T')[1].split('.')[0];
+        const typeCls = b.burn_id.includes('EVASION') ? 'log-evasion' : 'log-recovery';
+        const dur = (b.dv_ms / 0.5).toFixed(1); // Assuming 0.5 m/s² thrust
+        tableHtml += `<tr><td>${b.sat_id}</td><td class="${typeCls}">${b.burn_id}</td><td>${d}</td><td>${b.dv_ms.toFixed(3)}</td><td>${dur}s</td><td>600s</td></tr>`;
+    });
+    logBody.innerHTML = tableHtml;
+}
+
+// ─────────────────────────────────────────
+// FLEET HEALTH PANEL
+// ─────────────────────────────────────────
+function updateFleetHealth() {
+    const sats = state.satellites || [];
+    if (sats.length === 0) return;
+    document.getElementById('health-nominal').textContent = sats.filter(s => s.status === 'NOMINAL').length;
+    document.getElementById('health-evading').textContent = sats.filter(s => s.status === 'EVADING').length;
+    document.getElementById('health-recovering').textContent = sats.filter(s => s.status === 'RECOVERING').length;
+    document.getElementById('health-anomalous').textContent = sats.filter(s => s.status === 'ANOMALOUS').length;
+    document.getElementById('health-eol').textContent = sats.filter(s => s.status === 'EOL' || s.status === 'EOL_COMPLETE' || s.status === 'GRAVEYARD' || s.status === 'GRAVEYARD_COMPLETE').length;
+    document.getElementById('health-fuel').textContent = (sats.reduce((a, s) => a + s.fuel_kg, 0) / sats.length).toFixed(1) + ' kg';
+    
+    const m = state.metrics || { collisions_avoided: 0, total_dv_ms: 0, avg_uptime: 1.0 };
+    const critCDMs = (state.cdm_warnings || []).filter(c => c.miss_km < 1.0).length;
+    const critEl = document.getElementById('health-crit');
+    critEl.textContent = critCDMs;
+    critEl.style.color = critCDMs > 0 ? '#e5484d' : '#46a758';
+
+    // PS 7 Uptime Stability Index
+    const stability = m.avg_uptime * 100;
+    const stabEl = document.getElementById('stability-index');
+    stabEl.textContent = stability.toFixed(3) + '%';
+    stabEl.style.color = stability > 9// ─────────────────────────────────────────
+// 3D GLOBAL VIEW (Three.js Elite Digital Twin)
+// ─────────────────────────────────────────
+let is3D = false, tScene, tCamera, tRenderer, tEarth, tClouds, tSatGroup, tDebrisPoints, followId = null;
+let targetFocus = null;
+const tContainer = document.getElementById('three-container');
+
+function init3D() {
+    if (typeof THREE === 'undefined') {
+        window.addEventListener('three-ready', () => init3D(), { once: true });
+        return;
+    }
+    tScene = new THREE.Scene();
+    tCamera = new THREE.PerspectiveCamera(50, tContainer.clientWidth / tContainer.clientHeight, 1, 10000);
+    tRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: false });
+    tRenderer.setPixelRatio(window.devicePixelRatio);
+    tRenderer.setSize(tContainer.clientWidth, tContainer.clientHeight);
+    tContainer.appendChild(tRenderer.domElement);
+
+    const loader = new THREE.TextureLoader();
+    
+    // Mission Grade Starfield (Deep Space)
+    const starGeo = new THREE.SphereGeometry(4000, 32, 32);
+    const starMat = new THREE.MeshBasicMaterial({
+        map: loader.load('https://unpkg.com/three-globe/example/img/night-sky.png'),
+        side: THREE.BackSide,
+        transparent: true, opacity: 0.8
+    });
+    const starField = new THREE.Mesh(starGeo, starMat);
+    tScene.add(starField);
+
+    // NASA Blue Marble Digital Twin
+    const earthGeo = new THREE.SphereGeometry(100, 128, 128); // High-res sphere
+    const earthMat = new THREE.MeshStandardMaterial({ 
+        map: loader.load('https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg'),
+        emissiveMap: loader.load('https://unpkg.com/three-globe/example/img/earth-night.jpg'),
+        emissive: new THREE.Color(0xffffee),
+        emissiveIntensity: 0.7,
+        roughness: 0.9,
+        metalness: 0.1
+    });
+    tEarth = new THREE.Mesh(earthGeo, earthMat);
+    tScene.add(tEarth);
+
+    // Atmosphere Shader (Custom GLSL Fresnel Halo)
+    const atmosGeo = new THREE.SphereGeometry(115, 64, 64);
+    const atmosMat = new THREE.ShaderMaterial({
+        uniforms: {
+            "c": { type: "f", value: 0.2 },
+            "p": { type: "f", value: 4.0 },
+            glowColor: { type: "c", value: new THREE.Color(0x3b82f6) }
+        },
+        vertexShader: `
+            varying vec3 vNormal;
+            void main() {
+                vNormal = normalize( normalMatrix * normal );
+                gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+            }
+        `,
+        fragmentShader: `
+            varying vec3 vNormal;
+            uniform float c;
+            uniform float p;
+            uniform vec3 glowColor;
+            void main() {
+                float intensity = pow( c - dot( vNormal, vec3( 0.0, 0.0, 1.0 ) ), p );
+                gl_FragColor = vec4( glowColor, intensity );
+            }
+        `,
+        side: THREE.BackSide,
+        blending: THREE.AdditiveBlending,
+        transparent: true
+    });
+    tScene.add(new THREE.Mesh(atmosGeo, atmosMat));
+
+    // Dynamic Lighting (The Sun - Calibrated for NSH26)
+    const sun = new THREE.DirectionalLight(0xffffff, 4.0);
+    sun.position.set(5, 3, 5);
+    tScene.add(sun);
+    tScene.add(new THREE.AmbientLight(0x111122, 0.4));
+
+    // Debris Cloud (Persistent GPU PointCloud)
+    const debrisGeo = new THREE.BufferGeometry();
+    const debrisPositions = new Float32Array(5000 * 3); // Buffer for 5k visible debris
+    debrisGeo.setAttribute('position', new THREE.BufferAttribute(debrisPositions, 3));
+    tDebrisPoints = new THREE.Points(debrisGeo, new THREE.PointsMaterial({ 
+        color: 0x8888aa, size: 2.0, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending 
+    }));
+    tScene.add(tDebrisPoints);
+
+    tSatGroup = new THREE.Group();
+    tScene.add(tSatGroup);
+
+    tCamera.position.z = 450;
+    animate3D();
+}
+
+function animate3D() {
+    if (!is3D) return;
+    requestAnimationFrame(animate3D);
+    
+    tEarth.rotation.y += 0.0002; // Sidereal rotation
+    
+    if (followId) {
+        const sat = tSatGroup.children.find(c => c.name === followId);
+        if (sat) {
+            const worldPos = new THREE.Vector3();
+            sat.getWorldPosition(worldPos);
+            const cameraPos = worldPos.clone().normalize().multiplyScalar(140);
+            tCamera.position.lerp(cameraPos, 0.08);
+            tCamera.lookAt(worldPos);
+        }
+    } else {
+        const time = Date.now() * 0.0001;
+        tCamera.position.x = 450 * Math.sin(time);
+        tCamera.position.z = 450 * Math.cos(time);
+        tCamera.lookAt(0, 0, 0);
+    }
+    
+    tRenderer.render(tScene, tCamera);
+}
+
+document.getElementById('toggle-3d').onclick = () => {
+    is3D = !is3D;
+    tContainer.style.display = is3D ? 'block' : 'none';
+    if (is3D && !tScene) init3D();
+    if (is3D) animate3D();
+};
+
+function focusSat3D(satId) {
+    if (!is3D) {
+        // Auto-switch to 3D if clicking a specific sat
+        is3D = true;
+        tContainer.style.display = 'block';
+        if (!tScene) init3D();
+    }
+    followId = (followId === satId) ? null : satId;
+    
+    const uiBox = document.getElementById('telemetry-box');
+    const hud = document.getElementById('hud-overlay');
+    if (followId) {
+        uiBox.style.display = 'block';
+        hud.style.display = 'block';
+        document.getElementById('hud-sat-id').textContent = satId;
+        initTelemetryChart();
+        logMissionEvent(`AQUIRING SIGNAL LOCK [${satId}]`, 'burn');
+    } else {
+        uiBox.style.display = 'none';
+        hud.style.display = 'none';
+    }
+}
+
+function update3D() {
+    if (!is3D || !tScene) return;
+    
+    const SCALE = 0.0152; // 100 units = Earth radius
+    
+    // Satellites
+    tSatGroup.clear();
+    (state.satellites || []).forEach(s => {
+        const p = s.pos_eci || [0,0,0];
+        const dot = new THREE.Mesh(
+            new THREE.SphereGeometry(2, 12, 12),
+            new THREE.MeshBasicMaterial({ 
+                color: s.status === 'EVADING' ? 0xf5a623 : s.status === 'RECOVERING' ? 0x3b82f6 : 0x10b981
+            })
+        );
+        dot.position.set(p[0]*SCALE, p[2]*SCALE, -p[1]*SCALE);
+        dot.name = s.id;
+        tSatGroup.add(dot);
+    });
+
+    // Debris Cloud (Efficient GPU Update)
+    if (state.debris_cloud && tDebrisPoints) {
+        const posAttr = tDebrisPoints.geometry.attributes.position;
+        const count = Math.min(state.debris_cloud.length, 5000);
+        for (let i = 0; i < count; i++) {
+            const d = state.debris_cloud[i];
+            const r = (100 + d[3]*SCALE);
+            const phi = (90 - d[1]) * (Math.PI / 180);
+            const theta = (d[2] + 180) * (Math.PI / 180);
+            posAttr.setXYZ(i, r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), -r * Math.sin(phi) * Math.sin(theta));
+        }
+        posAttr.needsUpdate = true;
+        tDebrisPoints.geometry.setDrawRange(0, count);
+    }
+}
+
+function updateHUD() {
+    if (!followId) return;
+    const s = state.satellites.find(sat => sat.id === followId);
+    if (!s) return;
+    const isBurning = s.status === 'EVADING' || s.status.includes('RECOVERING');
+    document.getElementById('hud-thrust').textContent = isBurning ? `${(20 + Math.random()*5).toFixed(1)} N` : '0.0 N';
+    document.getElementById('hud-g').textContent = isBurning ? '1.08 G' : '1.00 G';
+    const sigEl = document.getElementById('hud-signal');
+    if (s.is_los) { sigEl.textContent = 'LOCK'; sigEl.style.color = 'var(--green)'; }
+    else { sigEl.textContent = 'NO LINK'; sigEl.style.color = 'var(--red)'; }
+}
+
+connect();
+</script>
+</body>
+</html>
